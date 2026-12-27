@@ -77,6 +77,26 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jjxiangqi-release.p12"
           chmod 600 "$RUNNER_TEMP/jjxiangqi-release.p12"
 
+      - name: Verify release signing secrets
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/jjxiangqi-release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          key_matches=$([ "$(sha256sum "$ANDROID_KEYSTORE_PATH" | cut -d' ' -f1)" = "a2b2b98b657281cea7edb2ba9bb2b17bddd00faaddb255087aa581cf3059810d" ] && echo true || echo false)
+          password_matches=$([ "$(printf %s "$ANDROID_KEYSTORE_PASSWORD" | sha256sum | cut -d' ' -f1)" = "584f5d187a5132a94843c35d4f7e38a449d7e53fd7aa519bb7624778756e0fa8" ] && echo true || echo false)
+          key_password_matches=$([ "$(printf %s "$ANDROID_KEY_PASSWORD" | sha256sum | cut -d' ' -f1)" = "584f5d187a5132a94843c35d4f7e38a449d7e53fd7aa519bb7624778756e0fa8" ] && echo true || echo false)
+          alias_matches=$([ "$ANDROID_KEY_ALIAS" = "jjxiangqi_release" ] && echo true || echo false)
+          echo "keystore_matches=$key_matches"
+          echo "store_password_matches=$password_matches"
+          echo "key_password_matches=$key_password_matches"
+          echo "key_alias_matches=$alias_matches"
+          test "$key_matches" = true
+          test "$password_matches" = true
+          test "$key_password_matches" = true
+          test "$alias_matches" = true
+
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/jjxiangqi-release.p12
