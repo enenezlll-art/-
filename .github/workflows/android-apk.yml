@@ -10,8 +10,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - name: Download project archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api \
+            --header 'Accept: application/vnd.github.raw' \
+            "repos/${GITHUB_REPOSITORY}/contents/JJXiangqi_v27.zip?ref=${GITHUB_REF_NAME}" \
+            > JJXiangqi_v27.zip
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
